@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Contact Scraper</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        .loader {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 2s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease-in-out;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dark-theme {
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            color: #f9fafb;
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="dark-theme min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-white mb-4">Business Contact Scraper</h1>
+            <p class="text-gray-300 text-lg">Extract business contact data from multiple platforms</p>
+        </div>
+
+        <!-- Main Form -->
+        <div class="max-w-4xl mx-auto glass-effect rounded-2xl p-8 mb-8">
+            <form id="scraperForm">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label for="query" class="block text-sm font-medium text-gray-300 mb-2">Search Query *</label>
+                        <input type="text" id="query" name="query" required
+                               class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="e.g., digital marketing agency">
+                    </div>
+                    
+                    <div>
+                        <label for="location" class="block text-sm font-medium text-gray-300 mb-2">Location</label>
+                        <input type="text" id="location" name="location"
+                               class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="e.g., Mumbai, India">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label for="maxResults" class="block text-sm font-medium text-gray-300 mb-2">Max Results per Platform</label>
+                        <select id="maxResults" name="maxResults"
+                                class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Execution Mode</label>
+                        <div class="flex items-center space-x-4">
+                            <label class="flex items-center">
+                                <input type="radio" name="concurrent" value="false" checked
+                                       class="text-blue-600 bg-gray-800 border-gray-600 focus:ring-blue-500">
+                                <span class="ml-2 text-gray-300">Sequential</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="concurrent" value="true"
+                                       class="text-blue-600 bg-gray-800 border-gray-600 focus:ring-blue-500">
+                                <span class="ml-2 text-gray-300">Concurrent</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Platform Selection -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-300 mb-3">Select Platforms</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="platformsContainer">
+                        <!-- Platforms will be loaded here -->
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-4">
+                    <button type="submit" id="scrapeBtn"
+                            class="flex-1 min-w-48 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-300 ease-in-out transform hover:scale-105">
+                        Start Scraping
+                    </button>
+                    
+                    <button type="button" id="exportBtn"
+                            class="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-300 ease-in-out">
+                        Export CSV
+                    </button>
+                    
+                    <button type="button" id="clearBtn"
+                            class="bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-300 ease-in-out">
+                        Clear Data
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Progress Section -->
+        <div id="progressSection" class="max-w-4xl mx-auto glass-effect rounded-2xl p-8 mb-8 hidden">
+            <h3 class="text-xl font-semibold text-white mb-4">Scraping Progress</h3>
+            <div class="bg-gray-700 rounded-full h-4 mb-4">
+                <div id="progressBar" class="progress-bar bg-blue-600 h-4 rounded-full" style="width: 0%"></div>
+            </div>
+            <div id="progressText" class="text-gray-300 text-center">Initializing...</div>
+            <div id="currentPlatform" class="text-center mt-2 text-blue-400 font-medium"></div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="max-w-6xl mx-auto glass-effect rounded-2xl p-8 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-semibold text-white">Scraping Results</h3>
+                <div id="resultsSummary" class="text-gray-300"></div>
+            </div>
+            
+            <div id="resultsContainer">
+                <!-- Results will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Data Table Section -->
+        <div id="dataSection" class="max-w-6xl mx-auto glass-effect rounded-2xl p-8 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-semibold text-white">Scraped Data</h3>
+                <button id="refreshDataBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+                    Refresh
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left text-gray-300">
+                    <thead class="text-xs text-gray-400 uppercase bg-gray-800">
+                        <tr>
+                            <th class="px-6 py-3">Business Name</th>
+                            <th class="px-6 py-3">Email</th>
+                            <th class="px-6 py-3">Phone</th>
+                            <th class="px-6 py-3">Website</th>
+                            <th class="px-6 py-3">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTableBody">
+                        <!-- Data rows will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
